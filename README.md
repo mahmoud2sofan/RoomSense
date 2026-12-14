@@ -1,12 +1,20 @@
 # RoomSense · Room occupancy estimation
 
-How many people are in a room? RoomSense estimates **0, 1, 2 or 3 people** from 16 readings across seven sensor nodes. Choose a test sample, inspect the readings in the room view and run one of five fitted classifiers. Random Forest is selected by default because it achieved the highest tuned cross-validation macro F1.
+RoomSense estimates **0, 1, 2 or 3 people** from 16 readings across seven sensor nodes. Choose a sample, inspect the room and compare the predictions of five classifiers. Random Forest is selected by default because it ranked first by tuned cross-validation macro F1.
 
-**Start the Flask site with `python app.py`** after installing the dependencies below. The site reads the saved models from `study/results.zip` directly. Leave that file zipped. No notebook or training step runs at startup.
+**To open the website, run [app.py](app.py)** after installing the dependencies. Flask loads the original models directly from [results.zip](results.zip). Leave the archive zipped. Opening the website never trains a model.
 
-[Run locally](#run-locally) · [Project files](#project-files) · [Screenshots (PDF)](demo/screenshots.pdf) · [Walkthrough (MP4)](demo/walkthrough.mp4) · [Deploy with Render](#deploy-with-render)
+## Where to find the code
 
-![RoomSense sample explorer and model comparison](demo/home.png)
+| File | Purpose |
+|---|---|
+| [ML_Project.ipynb](ML_Project.ipynb) | The whole study, from cleaning and exploratory charts to cross-validation, tuning, evaluation, feature importance and model export. The final cell checks the website independently. |
+| [app.py](app.py) | The Flask server, data validation, model loading, training on request, evaluation and prediction. |
+| [index.html](index.html) | All seven pages in one Jinja template. Styles are inside `<style>`. The script at the bottom handles the room view, sensor controls, charts and forms. Search for `request.endpoint` to jump to a page. |
+
+The remaining project files are [dataset.csv](dataset.csv), [results.zip](results.zip), [requirements.txt](requirements.txt), [render.yaml](render.yaml) and this guide. Git uses `.gitignore` to exclude local environments, temporary files and new notebook results.
+
+[Run locally](#run-locally) · [Run the notebook](#run-the-notebook) · [Screenshots and video](#screenshots-and-video) · [Deploy with Render](#deploy-with-render)
 
 ## Run locally
 
@@ -31,22 +39,39 @@ python app.py
 
 Open [http://127.0.0.1:5000](http://127.0.0.1:5000). Stop the server with Ctrl+C. If port 5000 is occupied, set the `PORT` environment variable to another free port. On macOS, XGBoost may require the OpenMP runtime from `brew install libomp`. Linux x86-64 uses the smaller CPU-only XGBoost wheel. The other platforms use the standard XGBoost wheel.
 
-## Project files
+Start with **Prediction**, load an example and select **Predict occupancy**. Use the Flask address above because the server fills in the sensor values and calls the model.
 
-| Location | What it contains |
-|---|---|
-| [app.py](app.py) | Flask routes, CSV checks, saved model loading, training, evaluation, prediction and plots |
-| [web/index.html](web/index.html) | All seven views and the shared Jinja components. Search for `request.endpoint` to jump to a page. |
-| [web/static](web/static) | [Styles](web/static/style.css), [interactions](web/static/app.js), the photograph, vector artwork and fonts |
-| [study](study) | The original input CSV, [cleaning notebook](study/clean.ipynb), [model notebook](study/ML_Project.ipynb) and [saved outputs](study/results.zip) |
-| [demo](demo) | The nine screenshots in one PDF, a video with captions and the preview image |
-| [tests/test_app.py](tests/test_app.py) | Checks for the original data, model results and user actions |
-| [requirements.txt](requirements.txt) and [render.yaml](render.yaml) | Runtime dependencies and hosting configuration |
+## Run the notebook
 
-The two output directories below are **inside** `study/results.zip`. Open the archive to inspect individual files. The site reads these files without extracting them to disk.
+You can read the saved tables and figures on GitHub. To repeat the analysis, use the environment from the local installation steps and install Jupyter if you need it.
+
+**Windows PowerShell**
+
+```powershell
+.\.venv\Scripts\python.exe -m pip install notebook
+.\.venv\Scripts\python.exe -m notebook ML_Project.ipynb
+```
+
+**macOS or Linux with the virtual environment active**
+
+```bash
+python -m pip install notebook
+python -m notebook ML_Project.ipynb
+```
+
+Run the cells in order from the project directory. The notebook reads `dataset.csv`, trains all five classifiers and checks that each saved classifier reproduces its predictions. The export creates **`new_results.zip`** with the outputs of this run. A repeat run replaces this file. The original **`results.zip`** stays unchanged, so re-running the study has no effect on the website.
+
+The optional last cell can run by itself. It uses the Flask test client to check all seven pages and submit four examples to each saved classifier. These checks exercise the site. Section 10 of the notebook evaluates the models on the held-out test data.
+
+## Screenshots and video
+
+Open `results.zip` and look in **`demo/`** for `screenshots.pdf` (nine screen captures), `walkthrough.mp4` (captioned demo) and `home.png`. You can copy these files out for submission and leave the archive in place.
+
+The same archive stores the application's resources.
 
 - `occupancy_outputs/` contains the cleaned CSV, original stratified split, scaling transformer and exploratory charts.
-- `model_outputs/` contains the fitted classifiers, class metadata, evaluation tables, predictions and figures. The comparison table reads `final_results.csv`.
+- `model_outputs/` contains the fitted classifiers, metadata, evaluation tables, predictions and figures. The comparison table reads `final_results.csv`.
+- `assets/` contains the meeting room photo, floor plan, logo, fonts and font license.
 
 ## Try the app
 
@@ -60,7 +85,7 @@ The two output directories below are **inside** `study/results.zip`. Open the ar
 
 ## Reading the sensor view
 
-The photograph and floor plan show an illustrative meeting room. The sensor positions are schematic. The supplied data does not document exact coordinates or contain room images. The application uses the numeric readings only.
+The photograph and floor plan show an illustrative meeting room. The sensor positions are schematic. The supplied data has no sensor coordinates or room images. The application uses the numeric readings only.
 
 - S1 through S4 each provide temperature, light and sound readings. S5 records the CO₂ level and its slope. S6 and S7 detect motion.
 - A miniature histogram shows the distribution of each continuous feature across the saved test set. Each bar covers an equal range of values, with its height relative to the most populated bin. Hover over a bar for the range and count. The green line marks the selected reading.
@@ -88,7 +113,7 @@ The app limits requests to 5 MB and uploads to 25,000 rows. It removes exact dup
 
 ## Data and methods
 
-The supplied [project CSV](study/Occupancy_Estimation_16235_10_Duplicates.csv) contains 16,235 records. It includes synthetic readings derived from measurements. Removing 10 exact duplicates left 16,225 records. All features are numeric, including the two binary PIR flags. No categorical encoding was needed. There are no timestamps or per-row flags identifying synthetic samples.
+The supplied [project CSV](dataset.csv) contains 16,235 records. Only the filename changed from `Occupancy_Estimation_16235_10_Duplicates.csv` to `dataset.csv`. It includes synthetic readings derived from measurements. Removing 10 exact duplicates left 16,225 records. All features are numeric, including the two binary PIR flags. No categorical encoding was needed. There are no timestamps or per-row flags identifying synthetic samples.
 
 The sensor schema matches the [UCI Room Occupancy Estimation dataset](https://archive.ics.uci.edu/dataset/864/room+occupancy+estimation) by Adarsh Pal Singh and Sachin Chaudhari, [DOI 10.24432/C5P605](https://doi.org/10.24432/C5P605). The expanded project CSV differs from that public release. Its exact augmentation procedure is undocumented in the supplied archive.
 
@@ -98,45 +123,21 @@ The sensor schema matches the [UCI Room Occupancy Estimation dataset](https://ar
 
 - The app takes the input order, class labels and selected model from `model_outputs/model_info.pkl`. It sends a raw, ordered one-row DataFrame to the chosen classifier.
 - Naive Bayes and SVM contain their own fitted StandardScaler. Decision Tree, Random Forest and XGBoost consume unscaled inputs.
-- The separate `occupancy_outputs/preprocessor.joblib` from the cleaning notebook standardizes 14 continuous columns and passes PIR flags through. The app uses this for the dataset preview only. Applying it to model inputs would change the representation used in training.
+- The separate `occupancy_outputs/preprocessor.joblib` from the preprocessing section standardizes 14 continuous columns and passes PIR flags through. The app uses this for the dataset preview only. Applying it to model inputs would change the representation used in training.
 - For incomplete uploads, a pipeline learns medians for continuous features and the most frequent PIR values inside each training fold. Prediction requires all 16 readings. The app only loads trusted, bundled joblib files and never deserializes an uploaded model.
 
 ### Evaluation protocol
 
 1. Use a stratified 70/30 split with seed 42. The supplied split has 11,357 training and 4,868 test observations.
 2. Run five-fold shuffled stratified validation on the training set. Report the baseline mean and population standard deviation of accuracy and macro F1.
-3. Evaluate four parameter combinations per classifier with RandomizedSearchCV on the same folds. Rank by best mean validation macro F1. The [model notebook](study/ML_Project.ipynb) selected **Random Forest** on this criterion.
+3. Evaluate four parameter combinations per classifier with RandomizedSearchCV on the same folds. Rank by best mean validation macro F1. The [model notebook](ML_Project.ipynb) selected **Random Forest** on this criterion.
 4. Refit each selected configuration on the training partition. Use the held-out test partition once for predictions and probabilities. Report accuracy, macro precision, recall and F1, confusion matrix, class-wise ROC and macro one-vs-rest AUC.
 5. Read saved comparisons from `model_outputs/final_results.csv`, including baseline CV, tuned CV and test scores. The original PNG files supply the saved charts. New runs compute their own scores and plots. The app sets SVM calibration seed 42 for new runs. The notebook used an unspecified calibration seed, so fresh SVM probabilities and AUC can differ slightly.
 6. Tree models expose their native importance values. For new Naive Bayes and SVM models, permutation importance measures change in training macro F1 with two repeats and up to 1,000 training rows. Compare within each model because the scales differ.
 
-## Tests
-
-From the project root, use the Python interpreter where you installed the dependencies.
-
-```bash
-python -m unittest discover -s tests -v
-```
-
-In PowerShell, replace `python` with `.\.venv\Scripts\python.exe` if the virtual environment is inactive.
-
-The suite opens the seven pages, checks all saved test predictions and metrics, compares transformed features with notebook outputs and exercises prediction for every class. It also tests missing data, malformed inputs, session isolation, model downloads and training all five classifiers on a small upload. The saved results stay unchanged.
-
-### Reproduce the notebook analysis separately
-
-Install the optional notebook dependencies in the same environment. These commands assume the virtual environment is active.
-
-```bash
-python -m pip install -r study/requirements-notebooks.txt
-cd study
-python -m jupyter notebook
-```
-
-Run `clean.ipynb` first and then `ML_Project.ipynb` with the working directory set to `study/`. They read the raw CSV and create `occupancy_outputs/` and `model_outputs/` there. These generated folders are ignored by Git. The app keeps loading the original results inside the archive so that rerunning a notebook does not replace its saved evaluation.
-
 ## Deploy with Render
 
-Flask uses a WSGI web server. The included `render.yaml` configures a Render web service with Gunicorn. Streamlit Community Cloud requires a Streamlit entry point.
+Flask uses a WSGI web server. The included `render.yaml` configures a Render web service with Gunicorn.
 
 1. Connect Render to the GitHub repository and select the `main` branch. The [Blueprint](render.yaml) is in the repository root. Check dataset redistribution rights before making the repository or service public.
 2. In Render, create a **Blueprint** from the repository. Review the selected service plan and deploy. Render generates a session signing key. The health check is `/health`.
@@ -153,4 +154,4 @@ Once deployed, open the assigned HTTPS address and try a saved prediction. The s
 
 ## Visual sources
 
-The [meeting room photograph](https://images.unsplash.com/photo-1497366811353-6870744d04b2?w=1600&q=88) is provided via [Unsplash](https://unsplash.com/license). The schematic floor plan and the room markers were drawn for this interface. Original figures in both notebook output directories are preserved. The interface uses locally bundled [IBM Plex Sans and IBM Plex Mono](https://github.com/IBM/plex) under the SIL Open Font License. The copyright notices and shared license are in [FONT-LICENSE.txt](web/static/FONT-LICENSE.txt).
+The [meeting room photograph](https://images.unsplash.com/photo-1497366811353-6870744d04b2?w=1600&q=88) is provided via [Unsplash](https://unsplash.com/license). The schematic floor plan and the room markers were drawn for this interface. The original figures are preserved in the archive. The interface uses locally bundled [IBM Plex Sans and IBM Plex Mono](https://github.com/IBM/plex) under the SIL Open Font License. The copyright notices and shared license are in `assets/FONT-LICENSE.txt` inside `results.zip`.

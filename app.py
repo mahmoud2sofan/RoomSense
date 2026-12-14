@@ -36,11 +36,12 @@ from xgboost import XGBClassifier
 
 # Saved notebook outputs -------------------------------------------------------
 # zipfile.Path opens a file inside results.zip without unpacking it on disk.
-STUDY = Path(__file__).resolve().parent / "study"
-RESULTS = zipfile.Path(STUDY / "results.zip")
+ROOT = Path(__file__).resolve().parent
+RESULTS = zipfile.Path(ROOT / "results.zip")
 DATA = RESULTS / "occupancy_outputs"
 MODELS = RESULTS / "model_outputs"
-RAW = STUDY / "Occupancy_Estimation_16235_10_Duplicates.csv"
+RAW = ROOT / "dataset.csv"
+ASSETS = {file.name: file for file in (RESULTS / "assets").iterdir() if file.is_file()}
 
 
 def read_table(path, **options):
@@ -94,7 +95,7 @@ def saved_scores():
 
 
 def scaled_preview():
-    """This separate transformer belongs to clean.ipynb, not the model inputs."""
+    """The notebook fits this transformer for the preprocessing preview only."""
     prep = load_artifact(DATA / "preprocessor.joblib")
     raw = read_table(DATA / "X_train.csv", nrows=5)
     return pd.DataFrame(prep.transform(raw), columns=prep.get_feature_names_out())
@@ -402,7 +403,7 @@ def exploration_plot(frame, kind, split=None):
 
 
 # Flask configuration and session state ---------------------------------------
-app = Flask(__name__, template_folder="web", static_folder="web/static")
+app = Flask(__name__, template_folder=".", static_folder=None)
 app.config.update(SECRET_KEY=os.getenv("SECRET_KEY") or secrets.token_hex(32),
                   MAX_CONTENT_LENGTH=5 * 1024 * 1024, SESSION_COOKIE_SAMESITE="Lax")
 TRAIN_LOCK = Lock()
@@ -490,6 +491,15 @@ def get_model(source, name):
 
 
 # Pages and downloads ---------------------------------------------------------
+@app.get("/static/<filename>")
+def static(filename):
+    """Serve the bundled illustration and fonts by name only."""
+    if filename not in ASSETS:
+        abort(404)
+    asset = ASSETS[filename]
+    return send_file(BytesIO(asset.read_bytes()), download_name=filename, max_age=3600)
+
+
 @app.get("/health")
 def health():
     return {"status": "ok"}
