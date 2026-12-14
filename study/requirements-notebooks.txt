@@ -1,0 +1,4 @@
+-r ../requirements.txt
+jupyter
+nbformat
+seaborn==0.13.2

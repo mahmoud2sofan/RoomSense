@@ -1,0 +1,37 @@
+<svg viewBox="0 0 780 430" xmlns="http://www.w3.org/2000/svg" fill="none" stroke="#576e64" stroke-width="1.5">
+  <defs>
+    <pattern id="graph" width="21" height="21" patternUnits="userSpaceOnUse">
+      <path d="M0 21V0H21" stroke="#dce5df" stroke-width="1"/>
+    </pattern>
+    <pattern id="hatch" width="5" height="5" patternUnits="userSpaceOnUse">
+      <path d="M0 5 5 0" stroke="#94a89f" stroke-width="1"/>
+    </pattern>
+    <g id="chair" fill="#fff">
+      <rect x="-20" y="-24" width="40" height="44" rx="10"/>
+      <path d="M-22 4V-20Q-22-27-15-27H15Q22-27 22-20V4h-5v-19q0-6-6-6h-22q-6 0-6 6V4z" fill="#c6d9ce"/>
+    </g>
+  </defs>
+  <rect width="780" height="430" fill="#f2f6f2" stroke="none"/>
+  <rect width="780" height="430" fill="url(#graph)" stroke="none"/>
+  <g stroke="#a3b5a9" stroke-width="1" stroke-dasharray="5 5">
+    <path d="M81 0v430m619 0V0M0 43h780M0 388h780M0 215h780M390 0v430"/>
+  </g>
+  <path d="M125 44h576v142h-12V55H125Zm0 332h564V267h12v121H125Z" fill="url(#hatch)"/>
+  <path d="M78 44h47v11H89v320h36v13H78Z" fill="#fff"/>
+  <path d="M83 49v333M78 158h11m-11 111h11M689 186h12v81h-12z" stroke="#63766b"/>
+  <path d="M689 266h-80v-3h80z" fill="#fff"/>
+  <path d="M689 186a80 80 0 0 0-80 80" stroke-dasharray="3 4"/>
+  <rect x="194" y="55" width="397" height="26" fill="#fff"/>
+  <path d="M293 55v26m99-26v26m99-26v26"/>
+  <rect x="337" y="81" width="107" height="4" fill="#57776b"/>
+  <rect x="236" y="164" width="304" height="103" rx="3" fill="#fff" stroke-width="2"/>
+  <path d="M248 176h280v79H248z" stroke="#d2dfd8"/>
+  <use href="#chair" x="388" y="135"/><use href="#chair" x="286" y="135"/><use href="#chair" x="490" y="135"/>
+  <use href="#chair" transform="translate(286 297) rotate(180)"/>
+  <use href="#chair" transform="translate(388 297) rotate(180)"/>
+  <use href="#chair" transform="translate(490 297) rotate(180)"/>
+  <use href="#chair" transform="translate(205 215) rotate(-90)"/>
+  <use href="#chair" transform="translate(571 215) rotate(90)"/>
+  <path d="M368 215h41M388 195v41" stroke-dasharray="2 4"/>
+  <g stroke-width="1"><path d="M106 32H674M107 27v10m567-10v10M727 56v318M722 56h10m-10 318h10"/></g>
+</svg>

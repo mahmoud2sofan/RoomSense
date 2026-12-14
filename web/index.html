@@ -1,0 +1,513 @@
+{# Shared controls and data tables #}
+{% macro icon(name, size=20) -%}
+<svg width="{{size}}" height="{{size}}" viewBox="0 0 24 24" class="icon" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><use href="#i-{{name}}"/></svg>
+{%- endmacro %}
+{% macro csrf() %}<input type="hidden" name="token" value="{{token}}">{% endmacro %}
+{% macro chart(src, alt, id='') %}
+<button type="button" class="plot" aria-label="Enlarge {{alt}}"><img {% if id %}id="{{id}}"{% endif %} src="{{src}}" alt="{{alt}}"><span>{{icon('expand',16)}}</span></button>
+{% endmacro %}
+{% macro table(df, index=false) %}
+<div class="scroll" tabindex="0"><table>
+<thead><tr>{% if index %}<th>Field</th>{% endif %}{% for col in df.columns %}<th>{{col}}</th>{% endfor %}</tr></thead>
+<tbody>{% for key, row in df.iterrows() %}<tr>{% if index %}<th>{{key}}</th>{% endif %}{% for value in row %}<td>{{value}}</td>{% endfor %}</tr>{% endfor %}</tbody>
+</table></div>
+{% endmacro %}
+{% macro sources_bar(source) %}
+<nav aria-label="Results source" class="tabs">{% for key, caption in sources.items() %}
+<a href="{{url_for(request.endpoint,source=key)}}" {% if source==key %}aria-current="page"{% endif %}>{{caption}}</a>
+{% endfor %}</nav>
+{% endmacro %}
+{% macro empty(source) %}
+<section class="empty">{{icon('cpu',34)}}<h2>No training results yet</h2>
+<p>Train a model on {{sources[source] if source=='upload' else 'the project dataset'}} to see its results here.</p>
+{% if source==g.source %}<a href="{{url_for('training')}}" class="btn primary">Model training {{icon('arrow',17)}}</a>
+{% else %}<a href="{{url_for('dataset')}}" class="btn primary">Select dataset {{icon('arrow',17)}}</a>{% endif %}</section>
+{% endmacro %}
+{% macro limitations() -%}
+<div class="note">{{icon('info',18)}}<span>The project data includes synthetic readings derived from measurements. Similar rows can fall on both sides of the random split, so these scores may overestimate performance in a new room. <a href="{{url_for('about')}}#limitations">Read about limitations</a></span></div>
+{%- endmacro %}
+{% macro distribution(counts, total) %}
+<div class="class-chart" aria-label="Occupancy distribution">
+  {% for c,n in counts.items() %}
+  <div class="class-line">
+    <span>{{c}} {{'person' if c==1 else 'people'}}</span>
+    <div class="frequency"><i style="width:{{(n/counts.values()|max)|percent(4)}}"></i></div>
+    <span class="numeric">{{n|number}}</span>
+    <span class="numeric">{{(n/total)|percent(1)}}</span>
+  </div>
+  {% endfor %}
+</div>
+{% endmacro %}
+
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{{title}} · RoomSense</title>
+<link rel="icon" href="{{url_for('static', filename='logo.svg')}}">
+<link rel="stylesheet" href="{{url_for('static', filename='style.css')}}">
+<script defer src="{{url_for('static', filename='app.js')}}"></script></head>
+<body>
+<svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" style="position:absolute" aria-hidden="true">
+<defs>
+<symbol id="i-home" viewBox="0 0 24 24"><path d="m3 10 9-7.5 9 7.5v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/></symbol>
+<symbol id="i-database" viewBox="0 0 24 24"><ellipse cx="12" cy="5.5" rx="8.5" ry="3.5"/><path d="M3.5 5.5v13c0 4.6 17 4.6 17 0v-13m-17 6.5c0 4.6 17 4.6 17 0"/></symbol>
+<symbol id="i-cpu" viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="2"/><path d="M9 9h6v6H9zM9 2v3m6-3v3m7 4h-3m3 6h-3M9 19v3m6-3v3M2 9h3m-3 6h3"/></symbol>
+<symbol id="i-chart" viewBox="0 0 24 24"><path d="M3 3v17a1 1 0 0 0 1 1h17M8 16v-6m5 6V4m5 12V8"/></symbol>
+<symbol id="i-scan" viewBox="0 0 24 24"><path d="M3 8V5q0-2 2-2h3m8 0h3q2 0 2 2v3m0 8v3q0 2-2 2h-3m-8 0H5q-2 0-2-2v-3M2 12h5l3-5 4 10 3-5h5"/></symbol>
+<symbol id="i-bars" viewBox="0 0 24 24"><path d="M3 3v18M7 6h14M7 12h10M7 18h6" stroke-width="2.3"/></symbol>
+<symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M12 11v6m0-10v.3" stroke-width="2.2"/></symbol>
+<symbol id="i-menu" viewBox="0 0 24 24"><path d="M3 5h18M3 12h18M3 19h18"/></symbol>
+<symbol id="i-right" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
+<symbol id="i-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+<symbol id="i-arrow" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></symbol>
+<symbol id="i-close" viewBox="0 0 24 24"><path d="m5 5 14 14M19 5 5 19"/></symbol>
+<symbol id="i-expand" viewBox="0 0 24 24"><path d="M3 9V3h6M3 3l7 7m11 5v6h-6m6 0-7-7m1-11h6v6M3 15v6h6"/></symbol>
+<symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 16V3m-5 5 5-5 5 5M3 15v4q0 2 2 2h14q2 0 2-2v-4"/></symbol>
+<symbol id="i-download" viewBox="0 0 24 24"><path d="M12 3v13m-5-5 5 5 5-5M3 15v4q0 2 2 2h14q2 0 2-2v-4"/></symbol>
+<symbol id="i-archive" viewBox="0 0 24 24"><path d="M3 3h18v5H3zM5 8v12h14V8m-9 4h4"/></symbol>
+<symbol id="i-layers" viewBox="0 0 24 24"><path d="M2 7 12 2l10 5-10 5zM2 12l10 5 10-5M2 17l10 5 10-5"/></symbol>
+<symbol id="i-sliders" viewBox="0 0 24 24"><path d="M5 3v5m0 4v9m7-18v11m0 4v3m7-18v3m0 4v11"/><circle cx="5" cy="10" r="2"/><circle cx="12" cy="16" r="2"/><circle cx="19" cy="8" r="2"/></symbol>
+<symbol id="i-users" viewBox="0 0 24 24"><circle cx="9" cy="8" r="4"/><path d="M2 21v-1q0-5 7-5t7 5v1m0-17a4 4 0 0 1 0 8m2 3q4 1 4 5v1"/></symbol>
+<symbol id="i-tree" viewBox="0 0 24 24"><path d="m9 3-5 8h2l-4 6h14l-4-6h2zM9 17v4m7-16 4 6h-2l4 6h-3m-2 0v4"/></symbol>
+<symbol id="i-star" viewBox="0 0 24 24"><path d="m12 2 3 6.5 7 1-5.1 5 1.2 7L12 18l-6.1 3.5 1.2-7-5.1-5 7-1z" fill="currentColor"/></symbol>
+<symbol id="i-temp" viewBox="0 0 24 24"><path d="M9 14V5a3 3 0 0 1 6 0v9a5 5 0 1 1-6 0zM12 18V9m6-4h3m-3 4h2"/></symbol>
+<symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></symbol>
+<symbol id="i-sound" viewBox="0 0 24 24"><path d="M2 10v4m4-8v12m4-16v20m4-15v10m4-12v14m4-9v4"/></symbol>
+<symbol id="i-wind" viewBox="0 0 24 24"><path d="M3 8h8a3 3 0 1 0-3-3M2 12h17a3 3 0 1 0-3-3M4 16h9a3 3 0 1 1-3 3"/></symbol>
+<symbol id="i-motion" viewBox="0 0 24 24"><circle cx="12" cy="12" r="1.5"/><path d="M8 8a6 6 0 0 0 0 8m8-8a6 6 0 0 1 0 8M5 5a10 10 0 0 0 0 14M19 5a10 10 0 0 1 0 14"/></symbol>
+<symbol id="i-pulse" viewBox="0 0 24 24"><path d="M1 12h6l3-9 4 18 3-9h6"/></symbol>
+<symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M9 9a3 3 0 1 1 4 2.8q-1 .3-1 2m0 3v.1"/></symbol>
+<symbol id="i-check" viewBox="0 0 24 24"><path d="m4 12 5 5 11-11"/></symbol>
+<symbol id="i-photo" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="1"/><circle cx="8" cy="9" r="1.4"/><path d="m4 18 5-5 3 3 4-5 5 6"/></symbol>
+<symbol id="i-plan" viewBox="0 0 24 24"><path d="M13 20H3V4h18v16h-3M9 4v7H3m13 0h5m-9 0h1v4"/></symbol>
+<symbol id="i-left" viewBox="0 0 24 24"><path d="m15 6-6 6 6 6"/></symbol>
+</defs>
+</svg>
+<a href="#main" class="skip">Skip to content</a>
+<header class="masthead">
+  <div class="width mast-inner">
+    <a class="brand" href="{{url_for('home')}}"><img src="{{url_for('static',filename='logo.svg')}}" alt="" width="34" height="34">RoomSense</a>
+    <nav id="main-nav" aria-label="Main navigation">
+      {% for endpoint,caption in nav.items() %}
+      <a href="{{url_for(endpoint)}}" {% if endpoint==request.endpoint %}aria-current="page"{% endif %}>{{caption}}</a>
+      {% endfor %}
+    </nav>
+    <div class="tools">
+      <button class="choose-data" data-show="source-modal" type="button" aria-label="{{current_file}}">{{icon('database',17)}}<span>{{current_file}}</span>{{icon('down',15)}}</button>
+      <button class="plain" type="button" aria-label="Quick guide" data-show="guide">{{icon('help',20)}}</button>
+      <button id="menu" class="plain" type="button" aria-label="Toggle navigation" aria-controls="main-nav" aria-expanded="false">{{icon('menu',23)}}</button>
+    </div>
+  </div>
+</header>
+<main id="main" class="width">
+{% for category,message in get_flashed_messages(with_categories=true) %}<div role="alert" class="notice {{category}}">{{icon('info',18)}}{{message}}</div>{% endfor %}
+
+{% if request.endpoint == 'home' %}
+
+{% if g.source=="upload" %}
+<div class="note">{{icon("info",18)}}<span>Home uses the original project. <a href="{{url_for('dataset')}}">Explore your upload</a> or <a href="{{url_for('evaluation',source='upload')}}">view its training results</a>.</span></div>
+{% endif %}
+<div class="page-title home-title">
+  <div>
+    <h1>Room occupancy estimation</h1>
+    <p>Explore 16 readings from seven sensor nodes to estimate how many people are in a room.</p>
+  </div>
+  <form id="sample-picker" method="get">
+    <input type="hidden" name="node" value="{{node}}">
+    <input type="hidden" name="view" value="{{'plan' if request.args.get('view')=='plan' else 'photo'}}">
+    <label for="sample">Test sample</label>
+    <input type="number" id="sample" name="sample" min="1" max="{{n_samples}}" value="{{sample}}" required>
+    <span>of {{n_samples|number}}</span>
+    <button class="stepper" type="button" aria-label="Previous sample" data-step="-1" {% if sample==1 %}disabled{% endif %}>{{icon('left',17)}}</button>
+    <button class="stepper" type="button" aria-label="Next sample" data-step="1" {% if sample==n_samples %}disabled{% endif %}>{{icon('right',17)}}</button>
+  </form>
+</div>
+<section class="instrument" aria-label="Explore a test sample">
+  {% set plan=request.args.get('view')=='plan' %}
+  <figure>
+    <div class="scene" data-view="{{'plan' if plan else 'photo'}}">
+      <img class="photo" src="{{url_for('static',filename='meeting.jpg')}}" alt="Example meeting room with a table and windows">
+      <img class="plan" src="{{url_for('static',filename='plan.svg')}}" alt="Top-down schematic of the example meeting room">
+      {% for key in nodes %}
+      <button type="button" class="pin" data-node="{{key}}" aria-label="Inspect sensor {{key}}" aria-pressed="{{'true' if node==key else 'false'}}"><span>{{key}}</span></button>
+      {% endfor %}
+      <div class="view-switch" role="group" aria-label="Room view">
+        <button type="button" data-scene="photo" aria-pressed="{{'false' if plan else 'true'}}">{{icon('photo',16)}}Photo</button>
+        <button type="button" data-scene="plan" aria-pressed="{{'true' if plan else 'false'}}">{{icon('plan',16)}}Floor plan</button>
+      </div>
+    </div>
+    <figcaption>Illustrative room and sensor positions. Select a node to inspect its readings.</figcaption>
+  </figure>
+  <div class="readout">
+    <div class="row">
+      <h2>Sensor readings</h2>
+      <select id="node-select" aria-label="Sensor node">{% for key in nodes %}
+        <option value="{{key}}" {% if key==node %}selected{% endif %}>{{key}}</option>
+      {% endfor %}</select>
+    </div>
+    <div class="meters" aria-live="polite">
+      {% for key,fields in nodes.items() %}
+      <div data-meters="{{key}}" {% if key!=node %}hidden{% endif %}>
+        {% for f,description,unit,glyph in fields %}
+        {% set value=readings[f] %}
+        {% set hist=histograms[f] %}
+        <div class="measurement">
+          <div class="row">
+            <span>{{icon(glyph,18)}}{{description}}</span>
+            <strong>{% if f.endswith('PIR') %}{{'Yes' if value else 'No'}}{% else %}{{'%g'|format(value) if unit!='°C' else '%.2f'|format(value)}} <small>{{unit}}</small>{% endif %}</strong>
+          </div>
+          {% if not f.endswith('PIR') %}
+          <div class="histogram" role="img" aria-label="{{description}} across test samples, from {{'%g'|format(hist.min)}} to {{'%g'|format(hist.max)}} {{unit}}">
+            {% for height in hist.bars %}
+            <i title="{{'%.3g'|format(hist.edges[loop.index0])}}–{{'%.3g'|format(hist.edges[loop.index])}} {{unit}} · {{hist.counts[loop.index0]|number}} samples" style="height:{{height|percent(4)}}"></i>
+            {% endfor %}
+            <b style="left:{{((value-hist.min)/(hist.max-hist.min))|percent(4)}}"></b>
+          </div>
+          {% else %}
+          <p>Infrared motion was detected in {{(hist.counts[1]/n_samples)|percent(1)}} of test samples at this node.</p>
+          {% endif %}
+        </div>
+        {% endfor %}
+        {% if key=='S5' %}
+          <p class="node-description">The slope tracks how quickly CO₂ changes. A negative slope means the concentration is falling.</p>
+        {% elif key in ['S6','S7'] %}
+          <p class="node-description">A passive infrared sensor registers movement. Someone sitting still can go undetected.</p>
+          <p class="node-description">The other motion sensor, {{'S7' if key=='S6' else 'S6'}}, recorded {{'motion' if readings['S7_PIR' if key=='S6' else 'S6_PIR'] else 'no motion'}} in this sample.</p>
+        {% endif %}
+      </div>
+      {% endfor %}
+    </div>
+    <div class="readout-foot">
+      <p class="scale-key" {% if node in ['S6','S7'] %}hidden{% endif %}>The green line marks this reading in the test distribution.</p>
+      <div class="actions">
+        <a class="btn primary" id="use-sample" href="{{url_for('prediction',sample=sample)}}">Predict occupancy {{icon('arrow',18)}}</a>
+        <button class="text-btn" data-show="sample-values">All 16 readings {{icon('expand',15)}}</button>
+      </div>
+    </div>
+  </div>
+</section>
+<dialog id="sample-values">
+  <div class="row"><h2>Test sample {{sample|number}}</h2><button type="button" class="plain" aria-label="Close" data-close>{{icon('close')}}</button></div>
+  <div class="scroll"><table><thead><tr><th>Field</th><th>Reading</th><th>Unit</th></tr></thead><tbody>
+    {% for fields in nodes.values() %}{% for f,description,unit,glyph in fields %}
+    <tr><th>{{f}}</th><td>{{readings[f]}}</td><td>{{unit or ('binary' if f.endswith('PIR') else 'slope')}}</td></tr>
+    {% endfor %}{% endfor %}
+  </tbody></table></div>
+</dialog>
+<div class="home-analysis">
+  <section>
+    <div class="row wrap"><h2>Model comparison</h2><a class="link" href="{{url_for('evaluation')}}">Full evaluation {{icon('arrow',16)}}</a></div>
+    <p>Saved models ranked by tuned cross-validation F1.</p>
+    <div class="scroll" tabindex="0">
+      <table class="compare">
+        <thead><tr><th>Model</th><th>CV F1</th><th>Test F1</th>
+        <th><select id="metric" aria-label="Comparison metric" class="compact">
+          <option value="accuracy">Test accuracy</option><option value="precision">Precision</option>
+          <option value="recall">Recall</option><option value="auc">Macro AUC</option>
+        </select></th></tr></thead>
+        <tbody>{% for r in rows %}
+        <tr {% if r.Model==best %}class="best"{% endif %}>
+          <th><a href="{{url_for('evaluation',model=r.Model)}}#details">{{r.Model}}{% if r.Model==best %} {{icon('check',16)}}{% endif %}</a></th>
+          <td>{{r['Best F1']|percent(3)}}</td><td>{{r['F1-score']|percent}}</td>
+          <td class="metric-value" data-accuracy="{{r.Accuracy|percent}}" data-precision="{{r.Precision|percent}}" data-recall="{{r.Recall|percent}}" data-auc="{{'%.6f'|format(r['Macro AUC'])}}">{{r.Accuracy|percent}}</td>
+        </tr>
+        {% endfor %}</tbody>
+      </table>
+    </div>
+  </section>
+  <section>
+    <div class="row wrap"><h2>Occupancy distribution</h2><a class="link" href="{{url_for('dataset')}}">Dataset {{icon('arrow',16)}}</a></div>
+    <p>People per sample across {{total|number}} cleaned records.</p>
+    {{distribution(counts,total)}}
+  </section>
+</div>
+{{limitations()}}
+
+{% elif request.endpoint == 'dataset' %}
+
+<div class="page-title">
+  <div><h1>Dataset</h1><p>Each row pairs 16 sensor readings with a count of zero to three people.</p></div>
+  <button class="btn primary" type="button" data-show="source-modal">{{icon('upload',17)}}Select or upload CSV</button>
+</div>
+{% if problem %}<div class="notice">{{icon('info',18)}}{{problem}} You can still explore this file.</div>{% endif %}
+<div class="split data-summary">
+  <section>
+    <div class="row wrap">
+      <h2>{{'Room Occupancy Estimation' if project else current_file}}</h2>
+      {% if not project %}<form method="post">{{csrf()}}<button class="text-btn" name="action" value="clear" data-confirm="Remove this upload and its trained models?">Remove upload</button></form>{% endif %}
+    </div>
+    <p>{{before|number}} original rows · {{(before-total)|number}} duplicate{{"s" if before-total!=1}} removed · {{missing|number}} missing values</p>
+    <p>Temperature, light, sound, CO₂ and motion are the inputs. The target is <code>{{target}}</code>.</p>
+    <p>{% if project %}The project includes synthetic samples and has no timestamps. Cleaning kept physically plausible outliers.{% else %}Your upload stays separate from the project. Summaries ignore missing readings. Training fills them within each fold.{% endif %}</p>
+    <div class="actions"><a class="link" href="{{url_for('example')}}">Example CSV {{icon('download',16)}}</a><a href="{{url_for('training')}}" class="link">Model training {{icon('arrow',16)}}</a></div>
+  </section>
+  <section>
+    <div class="row"><h2>Class distribution</h2><span class="muted">{{total|number}} records</span></div>
+    {{distribution(counts,total)}}
+  </section>
+</div>
+<section class="block">
+  <div class="row wrap"><h2>Data preview</h2><span class="muted">First {{preview|length}} of {{total|number}} records</span></div>
+  {{table(preview)}}
+  <details><summary>Descriptive statistics</summary>{{table(stats,true)}}</details>
+  {% if project %}<details><summary>Preprocessing preview</summary><p>The saved cleaning transformer standardizes 14 continuous columns using training statistics and passes the two motion flags through. These are the first five training rows. Prediction uses the fitted model pipelines directly.</p>{{table(scaled)}}</details>{% endif %}
+</section>
+<section class="block">
+  <div class="row wrap">
+    <h2>Exploratory charts</h2>
+    <select id="eda" aria-label="Select chart">{% for key,caption in plots.items() %}<option value="{{url_for('plot',kind=key,source='saved' if project else 'upload')}}">{{caption}}</option>{% endfor %}</select>
+  </div>
+  <p>{{'Original notebook plots' if project else 'Generated from this upload'}} · Select a chart to enlarge it.</p>
+  {{chart(url_for('plot',kind='class_distribution',source='saved' if project else 'upload'),'Class distribution','eda-image')}}
+</section>
+
+{% elif request.endpoint == 'training' %}
+
+<div class="page-title">
+  <div><h1>Model training</h1><p>Load an original model or train a new one on the selected dataset.</p></div>
+  <a class="link" href="{{url_for('evaluation')}}">Compare results {{icon('arrow',16)}}</a>
+</div>
+<div class="split training-grid">
+  <form method="post" id="training-form">{{csrf()}}
+    <input type="hidden" name="source" value="{{g.source}}">
+    <input type="hidden" name="file" value="{{space.filename or ''}}">
+    <fieldset>
+      <legend class="section-heading">Choose a classifier</legend>
+      <div class="radio-list">
+        {% for name in names %}
+        <label>
+          <input type="radio" name="model" value="{{name}}" {% if name==selected %}checked{% endif %}>
+          <span>{{name}}</span>{% if name==best %}<small>Highest tuned CV F1 on project data</small>{% endif %}
+        </label>
+        {% endfor %}
+      </div>
+    </fieldset>
+    <div class="row wrap fit-row">
+      <div><h3>Saved project model</h3><p>Use the original fitted weights.</p></div>
+      <button name="action" value="load" class="btn">Load saved model</button>
+    </div>
+    <div class="row wrap fit-row">
+      <div><h3>{{current_file}}</h3><p>{{total|number}} records &nbsp; <button type="button" data-show="source-modal" class="text-btn">Change</button></p></div>
+      <button name="action" value="train" class="btn primary" {% if problem %}disabled{% endif %}>Train model {{icon('arrow',17)}}</button>
+    </div>
+    {% if problem %}<div class="notice error">{{problem}}</div>{% endif %}
+    <p class="muted" id="training-status" role="status">Training may take several minutes. A new run replaces the previous session result for this classifier and dataset.</p>
+  </form>
+  <div>
+    <section>
+      <h2>Training protocol</h2>
+      {% if split %}<div class="partition" aria-hidden="true"><span style="width:{{(split[0]|length/total)|percent(3)}}"></span></div>
+      <div class="row"><span>Train {{split[0]|length|number}} · 70%</span><span>Test {{split[1]|length|number}} · 30%</span></div>{% endif %}
+      <dl>
+        <dt>Stratified split</dt><dd>Use seed 42 to preserve the class balance in both partitions.</dd>
+        <dt>Preprocessing</dt><dd>Fill missing continuous readings with training medians and missing motion flags with their most frequent value. Naive Bayes and SVM standardize inside each fold.</dd>
+        <dt>Validation and tuning</dt><dd>Measure accuracy and macro F1 across five stratified folds. Test four parameter combinations on these same folds and select the highest macro F1.</dd>
+        <dt>Final test</dt><dd>Refit the selected configuration on the full training portion, then evaluate it once on the held-out rows.</dd>
+      </dl>
+    </section>
+    <section class="active-model">
+      <h3>Active model</h3><p>{{active[1]}} · {{'Saved project model' if active[0]=='saved' else sources[active[0]]}}</p>
+      <a href="{{url_for('prediction')}}" class="link">Make a prediction {{icon('arrow',16)}}</a>
+    </section>
+  </div>
+</div>
+
+{% elif request.endpoint == 'evaluation' %}
+
+<div class="page-title"><div><h1>Model evaluation</h1><p>Compare cross-validation performance with results on the held-out test set.</p></div>
+<a href="{{url_for('training')}}" class="link">Model training {{icon('arrow',16)}}</a></div>
+{{sources_bar(source)}}
+{% if not rows %}{{empty(source)}}{% else %}
+<section class="block">
+<div class="row wrap"><h2>{{'Saved notebook results' if source=='saved' else sources[source]}}</h2><span class="muted">{{sizes[0]|number}} train · {{sizes[1]|number}} test</span></div>
+{% if rows|length>1 %}<p><strong>{{rows[0].Model}}</strong> ranks first by tuned five-fold macro F1 ({{rows[0]['Best F1']|percent(3)}}). The test set did not influence that choice.</p>
+{% else %}<p>One model trained. Train another on this dataset to compare them.</p>{% endif %}
+<div class="scroll" tabindex="0"><table class="scores"><thead>
+<tr><th rowspan="2">Model</th><th colspan="2">Baseline CV · mean ± SD</th><th>Tuned CV</th><th colspan="5">Test set · 30%</th></tr>
+<tr><th>Accuracy</th><th>F1</th><th>Best F1</th><th>Accuracy</th><th>Precision</th><th>Recall</th><th>F1</th><th>AUC</th></tr></thead>
+<tbody>{% for r in rows %}<tr {% if r.Model==row.Model %}class="current"{% endif %}>
+<th><a href="{{url_for('evaluation',source=source,model=r.Model)}}#details">{{r.Model}}</a></th>
+<td>{{r['Mean Accuracy']|percent}} ± {{r['Std Accuracy']|percent}}</td><td>{{r['Mean F1']|percent}} ± {{r['Std F1']|percent}}</td>
+<td>{{r['Best F1']|percent(3)}}</td>
+{% for k in ['Accuracy','Precision','Recall','F1-score'] %}<td>{{r[k]|percent}}</td>{% endfor %}<td>{{'%.6f'|format(r['Macro AUC'])}}</td></tr>{% endfor %}</tbody></table></div>
+<p class="muted">Precision, recall, F1 and one-vs-rest AUC use an unweighted average across classes. CV uses the training portion only. Select a model for its parameters and plots.</p>
+</section>
+{% if source!='upload' %}{{limitations()}}{% else %}<div class="note">{{icon('info',18)}}These scores are from a random split of your upload. Verify its provenance and check for related samples across the split.</div>{% endif %}
+<section class="block" id="details">
+<div class="row wrap"><h2>{{row.Model}} details</h2>
+<select class="go" aria-label="Evaluation model">{% for r in rows %}<option value="{{url_for('evaluation', source=source,model=r.Model)}}#details" {% if row.Model==r.Model %}selected{% endif %}>{{r.Model}}</option>{% endfor %}</select></div>
+<p>Best parameters from RandomizedSearchCV</p>
+<div class="params">{% for k,v in row['Best Parameters'].items() %}<code>{{k|replace('model__','')}} = {{v}}</code>{% endfor %}</div>
+{% if source!='saved' %}<a class="link" href="{{url_for('download_model',source=source,model=row.Model)}}">{{icon('download',16)}}Download fitted model</a>{% endif %}
+<div class="split plots">
+<div><h3>Confusion matrix</h3>{{chart(url_for('plot',kind='cm',source=source,model=row.Model),row.Model+' confusion matrix')}}</div>
+<div><h3>ROC curves · Macro AUC {{'%.6f'|format(row['Macro AUC'])}}</h3>{{chart(url_for('plot',kind='roc',source=source,model=row.Model),row.Model+' ROC curves')}}</div>
+</div></section>
+{% endif %}
+
+{% elif request.endpoint == 'prediction' %}
+
+<div class="page-title">
+  <div><h1>Occupancy prediction</h1><p>Enter the readings in their original units or choose a labeled example from the test set.</p></div>
+  <a class="link" href="{{url_for('home',sample=sample)}}">Inspect sample {{sample|number}} {{icon('arrow',16)}}</a>
+</div>
+<form method="post" id="prediction-form" class="split predict-grid" action="{{url_for('prediction',sample=sample)}}#estimate">
+  {{csrf()}}
+  <section class="sensors">
+    <div class="row wrap">
+      <h2>Sensor readings</h2>
+      <select id="preset" aria-label="Example readings">
+        <option value="" disabled {% if request.method=='POST' %}selected{% endif %}>Load example…</option>
+        <option value="original" {% if request.method=='GET' %}selected{% endif %}>Test sample {{sample}}</option>
+        {% for c in classes %}<option value="{{c}}">{{c}} {{'person' if c==1 else 'people'}}</option>{% endfor %}
+      </select>
+    </div>
+    <script id="examples" type="application/json">{{examples|tojson}}</script>
+    <script id="original" type="application/json">{{base_values|tojson}}</script>
+    <div class="reading-grid">
+      <span>Node</span><span>Temperature <small>°C</small></span><span>Light <small>lux</small></span><span>Sound <small>V</small></span>
+      {% for node,fields in nodes.items() if fields|length==3 %}
+      <strong>{{node}}</strong>
+      {% for f,desc,unit,glyph in fields %}
+      <input type="number" name="{{f}}" step="any" required aria-label="{{f}} {{desc}} in {{unit}}" {% if unit!='°C' %}min="0"{% endif %} value="{{values[f]}}">
+      {% endfor %}{% endfor %}
+    </div>
+    <fieldset><legend>Carbon dioxide</legend>
+      <div class="fields">
+        <label>S5 concentration <small>ppm</small>
+          <input name="S5_CO2" type="number" step="any" required min="0.000001" value="{{values.S5_CO2}}"></label>
+        <label>S5 slope
+          <input name="S5_CO2_Slope" type="number" step="any" required value="{{values.S5_CO2_Slope}}"></label>
+      </div>
+      <p class="muted">The slope measures CO₂ change over a sliding window. A negative value means the level is falling.</p>
+    </fieldset>
+    <fieldset><legend>Infrared motion</legend>
+      <div class="fields">{% for f in features[-2:] %}
+        <label>{{f[:2]}} motion
+          <select name="{{f}}"><option value="0">0 · No motion</option><option value="1" {% if values[f]|float==1 %}selected{% endif %}>1 · Motion</option></select>
+        </label>
+      {% endfor %}</div>
+    </fieldset>
+  </section>
+  <div class="prediction-side">
+    <label for="prediction-model" class="section-heading">Prediction model</label>
+    <select id="prediction-model" name="model">
+    {% for key,caption in sources.items() %}{% if key=='saved' or space[key] %}
+      <optgroup label="{{'Saved models' if key=='saved' else caption}}">
+        {% for n in (names if key=='saved' else space[key]) %}
+        <option value="{{key}}|{{n}}" {% if key==source and n==model %}selected{% endif %}>{{n}} · {{'Saved' if key=='saved' else ('Upload' if key=='upload' else 'Retrained')}}</option>
+        {% endfor %}
+      </optgroup>
+    {% endif %}{% endfor %}
+    </select>
+    <button type="submit" class="btn primary">Predict occupancy {{icon('arrow',18)}}</button>
+    <section class="estimate" id="estimate" aria-live="polite">
+      {% if error %}<p class="notice error">{{error}}</p>{% endif %}
+      {% if label is not none %}
+      <h3>Estimated occupancy</h3>
+      <div class="prediction-value">{{label}} {{'person' if label==1 else 'people'}}</div>
+      <p>{{model}} · {{'Saved model' if source=='saved' else sources[source]}}</p>
+      {% if probabilities %}<hr><h3>Class probabilities</h3>
+        {% for c,v in probabilities.items() %}
+        <div class="prob {% if c==label %}chosen{% endif %}">
+          <span>{{c}} {{'person' if c==1 else 'people'}}</span><div class="frequency"><i style="width:{{v|percent(4)}}"></i></div><b>{{v|percent(1)}}</b>
+        </div>
+        {% endfor %}
+        <p class="muted">{% if model=='SVM' %}The SVM decision can differ from the highest calibrated probability.{% else %}These probabilities can be overconfident in unfamiliar rooms.{% endif %}</p>
+      {% endif %}
+      {% if outside %}<p class="notice">Outside this dataset’s range: {{outside|join(', ')}}. Interpret with caution.</p>{% endif %}
+      {% else %}
+      <div class="waiting"><h3>Estimated occupancy</h3><p>Run the model to see the predicted number of people and the probability for each class.</p></div>
+      {% endif %}
+    </section>
+  </div>
+</form>
+
+{% elif request.endpoint == 'importance' %}
+
+<div class="page-title"><div><h1>Feature importance</h1><p>Explore how much each sensor contributes to a fitted model.</p></div></div>
+{{sources_bar(source)}}
+{% if not model %}{{empty(source)}}{% else %}
+<section class="block">
+<div class="row wrap"><h2>{{model}} · {{'Selected model' if source=='saved' and model==best else sources[source]}}</h2>
+<select class="go" aria-label="Importance model">{% for name in available %}<option value="{{url_for('importance',source=source,model=name)}}" {% if model==name %}selected{% endif %}>{{name}}</option>{% endfor %}</select></div>
+<p>{% if permutation %}Permutation importance measures the mean drop in training macro F1 after shuffling one feature twice, using up to 1,000 rows. Negative values indicate that shuffling helped on that sample.{% elif model=='XGBoost' %}XGBoost ranks features by normalized average gain from their splits.{% else %}This model ranks features by their share of the reduction in impurity across tree splits.{% endif %} Correlated sensors can share importance. A ranking does not establish causation.</p>
+<div class="split importance-plots">
+{{chart(url_for('plot',source=source,model=model,kind='importance'),model+' feature importance')}}
+<div class="rank-list"><h3>Top three features</h3>
+{% for _,r in weights.head(3).iterrows() %}
+<div><div class="row"><strong>{{r.Feature}}</strong><b>{{'%.5f'|format(r.Importance) if permutation else r.Importance|percent}}</b></div>
+<p>{% if 'Light' in r.Feature %}{% if r.Feature == 'S1_Light' %}This sensor may register when people turn on the room lights.{% elif r.Feature=='S3_Light' %}Shadows and local changes in brightness can make this reading differ from S1.{% else %}Light near this node may help distinguish brightness patterns across the room.{% endif %}
+{% elif 'Sound' in r.Feature %}Sound at {{r.Feature[:2]}} can pick up speech and movement, as well as background noise.
+{% elif 'Temp' in r.Feature %}Temperature at {{r.Feature[:2]}} may rise with body heat or change with ventilation.
+{% elif 'Slope' in r.Feature %}A rising CO₂ level can indicate people entering or staying in the room.
+{% elif 'CO2' in r.Feature %}Exhaled CO₂ can build up when more people share the room.
+{% else %}Infrared motion at {{r.Feature[:2]}} can indicate activity, but seated occupants may be missed.{% endif %}</p></div>{% endfor %}</div>
+</div>
+<details><summary>All {{features|length}} feature scores</summary>{{table(weights.round(7))}}</details>
+</section>
+{% if source=='saved' %}<div class="note">{{icon('info',18)}}The notebook saved importance charts for Random Forest and XGBoost. New training runs also support the other three models.</div>{% endif %}
+{% endif %}
+
+{% elif request.endpoint == 'about' %}
+
+<div class="page-title">
+  <div><h1>About RoomSense</h1><p>An-Najah National University · Machine Learning (10672311) · Fall 2026</p></div>
+</div>
+<div class="split about-grid">
+  <div>
+    <figure>
+      <img src="{{url_for('static',filename='meeting.jpg')}}" alt="An example of a room with conference seating and natural light">
+      <figcaption>Illustrative meeting room · <a href="https://images.unsplash.com/photo-1497366811353-6870744d04b2" target="_blank" rel="noopener">Unsplash photograph</a></figcaption>
+    </figure>
+    <h2>What can the sensors tell us?</h2>
+    <p>RoomSense estimates whether a room holds zero, one, two or three people. Seven sensor nodes supply 16 numeric readings. The classifier sees readings only and cannot identify people.</p>
+    <p>The photo and floor plan illustrate how to explore the sensor nodes. Their positions are examples. The project archive does not document the exact placement.</p>
+    <a class="link" href="{{url_for('home')}}">Inspect the sensor nodes {{icon('arrow',16)}}</a>
+  </div>
+  <article>
+    <section>
+      <h2>Where the readings come from</h2>
+      <p>The project uses <code>{{raw_name}}</code>. The supplied CSV includes synthetic readings derived from measurements. Removing ten exact duplicates left {{total|number}} records.</p>
+      <p>The sensor schema matches Singh and Chaudhari’s UCI Room Occupancy Estimation dataset (DOI 10.24432/C5P605). The project file omits timestamps and does not label which rows were synthesized.</p>
+      <a class="link" href="https://archive.ics.uci.edu/dataset/864/room+occupancy+estimation" target="_blank" rel="noopener">UCI dataset reference {{icon('arrow',16)}}</a>
+    </section>
+    <section id="limitations">
+      <h2>What the test scores can tell us</h2>
+      <p>The five models share the same stratified split. Similar synthetic and measured samples can land on opposite sides of that split, making the scores optimistic.</p>
+      <p>Lighting, ventilation, sensor position and background noise may be different in a new room. Counts above three are outside the range of the training labels.</p>
+      <a class="link" href="{{url_for('evaluation')}}">Compare the five models {{icon('arrow',16)}}</a>
+    </section>
+    <section>
+      <h2>Testing in other rooms</h2>
+      <p>Future work should track how every sample was collected, group related observations before splitting and reserve entire rooms or days for independent testing. That would also let us check how reliable the probability estimates are when a sensor drifts.</p>
+    </section>
+  </article>
+</div>
+
+{% endif %}
+
+</main>
+<footer class="width">
+  <span>RoomSense &nbsp; / &nbsp; An-Najah National University</span>
+  <div class="footer-links"><a href="{{url_for('about')}}#limitations">Study limitations</a>
+  <button type="button" data-show="guide">Quick guide</button></div>
+</footer>
+<dialog id="source-modal"><div class="row"><h2>Choose a dataset</h2><button type="button" class="plain" data-close aria-label="Close">{{icon('close')}}</button></div>
+<p>Choose the data for exploration and training. Saved notebook results always refer to the project dataset.</p>
+<form method="post" action="{{url_for('dataset')}}" class="stack small-gap">{{csrf()}}
+<button class="btn" name="action" value="project">{{icon('database',18)}}Project dataset {% if g.source=='project' %}{{icon('check',18)}}{% endif %}</button>
+{% if space.filename %}<button class="btn" name="action" value="existing">{{icon('upload',18)}}{{space.filename}}{% if g.source=='upload' %}{{icon('check',18)}}{% endif %}</button>{% endif %}</form>
+<hr><h3>Upload a labeled CSV</h3>
+<p>Use all 16 sensor columns and <code>{{target}}</code>. Up to 25,000 rows and 5 MB. A new upload replaces the previous upload and its models. The example contains project rows for practice.</p>
+<form method="post" enctype="multipart/form-data" action="{{url_for('dataset')}}">{{csrf()}}
+<input type="file" aria-label="Dataset CSV" name="file" accept=".csv" required>
+<div class="row wrap"><a class="link" href="{{url_for('example')}}">Example CSV {{icon('download',15)}}</a><button class="btn primary" name="action" value="upload">{{icon('upload',17)}}Upload CSV</button></div></form></dialog>
+<dialog id="guide"><div class="row"><h2>Quick guide</h2><button type="button" class="plain" data-close aria-label="Close">{{icon('close')}}</button></div>
+<ol><li>Use <a href="{{url_for('prediction')}}">Prediction</a> to try a saved model with an example or your own readings.</li>
+<li>Open <a href="{{url_for('dataset')}}">Dataset</a> to inspect the project data or upload a labeled CSV.</li>
+<li>In <a href="{{url_for('training')}}">Training</a>, load a saved model or train one on the selected dataset.</li>
+<li>Switch between saved and new runs in <a href="{{url_for('evaluation')}}">Evaluation</a> and <a href="{{url_for('importance')}}">Feature importance</a>.</li></ol>
+<p>New models and uploads are temporary. Download a new model before leaving the session.</p></dialog>
+<dialog id="viewer"><div class="row"><h2>Chart</h2><button type="button" class="plain" data-close aria-label="Close">{{icon('close')}}</button></div><img alt="Expanded chart"></dialog>
+</body></html>
